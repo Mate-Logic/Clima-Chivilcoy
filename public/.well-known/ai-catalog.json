@@ -9,7 +9,7 @@
       "identifier": "urn:air:climachivilcoy.netlify.app:api:current",
       "displayName": "Clima actual de Chivilcoy",
       "type": "application/json",
-      "url": "https://climachivilcoy.netlify.app/api/current",
+      "url": "https://climachivilcoy.mate-logic.tech/api/current",
       "description": "API JSON pública con el clima en vivo de Chivilcoy, Buenos Aires: ensamble de tres estaciones locales, pronóstico y alertas del SMN.",
       "representativeQueries": [
         "¿Cómo está el clima en Chivilcoy ahora?",

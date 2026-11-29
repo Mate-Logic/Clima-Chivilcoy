@@ -5,7 +5,7 @@ description: Consulta el clima en vivo de Chivilcoy, Buenos Aires, con pronósti
 
 # Clima Chivilcoy
 
-Hacé un `GET https://climachivilcoy.netlify.app/api/current`. Responde JSON, no requiere
+Hacé un `GET https://climachivilcoy.mate-logic.tech/api/current`. Responde JSON, no requiere
 autenticación y se actualiza cada 60 segundos: no la consultes más seguido.
 
 Campos principales, siempre en unidades métricas:

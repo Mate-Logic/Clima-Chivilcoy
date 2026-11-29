@@ -2,6 +2,7 @@ node_modules/
 dist/
 .astro/
 .netlify/
+.vercel/
 .impeccable/
 .env
 .env.*

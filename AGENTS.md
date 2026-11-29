@@ -12,7 +12,7 @@ Reglas y contexto para agentes que trabajen en este repositorio.
 
 > **Consultar siempre [Context7](https://context7.com/)** antes de escribir, modificar o
 > depurar código que dependa de una librería, framework, SDK, API, CLI o servicio (Astro,
-> `@astrojs/netlify`, `@material/web`, `sharp`, Netlify, etc.), incluso si creés conocerlo.
+> `@astrojs/vercel`, `@material/web`, `sharp`, Vercel, GitHub Actions, etc.), incluso si creés conocerlo.
 > No confiar en la memoria: la documentación cambia entre versiones.
 
 - Usar las herramientas MCP de Context7 (`resolve-library-id` y luego `query-docs`). Si el
@@ -46,12 +46,20 @@ modelo de predicción propio (p. ej. WeatherNex3).
   vanilla dentro de `index.astro`. Solo sumar React si un componente lo justifica de verdad.
 - **TypeScript** en todo el código (`src/`).
 - Gestor de paquetes: **pnpm exclusivamente**. Nunca `npm` ni `yarn`.
-- Despliegue en **Netlify Free** (`@astrojs/netlify` v8).
-- **Producción:** https://climachivilcoy.netlify.app/ — deploy automático desde `main`.
+- Despliegue en **Vercel Hobby** (`@astrojs/vercel` v11) **vía GitHub Actions**
+  (`.github/workflows/deploy.yml`): `vercel pull` → `vercel build` → `vercel deploy --prebuilt`.
+  Push a `main` = producción; PRs del repo = preview. La integración Git de Vercel está
+  apagada (`git.deploymentEnabled: false` en `vercel.json`).
+- Secrets de Actions: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`. Las env de runtime
+  (`WEBCAM_URL`) se cargan en el proyecto de Vercel.
+- **Producción:** https://climachivilcoy.mate-logic.tech/ (DNS en Cloudflare, CNAME a Vercel sin proxy).
   El `site` de Astro está fijado a esa URL en `astro.config.mjs`.
-- `netlify.toml` fija `NODE_VERSION = "22"` y `command = "pnpm build"`.
-- El acceso a datos va por **endpoints server-side** (API routes de Astro / Netlify Functions):
-  `/api/current` (JSON del clima) y `/api/webcam` (imagen de la cámara).
+- `vercel.json` define install/build con pnpm y los headers; Node 22 vía `engines.node`.
+- El acceso a datos va por **endpoints server-side** (API routes de Astro / Vercel Functions):
+  `/api/current` (JSON del clima) y `/api/webcam` (imagen de la cámara). La caché del CDN se
+  controla con `Vercel-CDN-Cache-Control`.
+- `/` se renderiza bajo demanda: con `Accept: text/markdown` devuelve el clima en markdown
+  (`src/lib/markdown.ts`); si no, el HTML.
 
 ## Fuentes de datos
 
@@ -143,7 +151,7 @@ Formato: `tipo(scope): descripción`
   - `feat(api): expone endpoint /api/current con cache de 60s`
   - `feat(estaciones): agrega estaciones ichivi27 e ichivi4 al ensamble`
   - `fix: corrige parseo de la presión`
-  - `chore: configura despliegue en netlify`
+  - `chore: configura despliegue en vercel`
 - **No commitear** salvo pedido explícito del usuario.
 
 ## Comandos
@@ -165,8 +173,8 @@ No hay `pnpm lint` ni `pnpm typecheck` definidos. Para validar tipos usar
   `/mnt/GamesHDD/Desarrollo/Private-Repos/Clima-Chivilcoy`.
 - `node` (v26.13.0) y `pnpm` (v12.18.0) se gestionan con **Volta** y están en el PATH
   (`~/.volta/bin`). `pnpm` es el único gestor permitido.
-- Netlify compila con Node 22 (`netlify.toml`), distinto del Node local. Para reproducir
-  ese build: `volta run --node 22 --pnpm 12.18.0 pnpm build`.
+- CI y Vercel compilan con Node 22 (`engines.node` y el workflow), distinto del Node local.
+  Para reproducir ese build: `volta run --node 22 --pnpm 12.18.0 pnpm build`.
 - `scripts/` incluye utilidades de desarrollo (`generate-icons.mjs`, `test-lw6eqg.mjs`);
   no forman parte del build de producción.
 

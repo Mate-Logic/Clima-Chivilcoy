@@ -5,7 +5,7 @@ Allow: /
 Allow: /api/current
 Disallow: /api/
 
-Sitemap: https://climachivilcoy.netlify.app/sitemap-index.xml
+Sitemap: https://climachivilcoy.mate-logic.tech/sitemap-index.xml
 
 # --- Crawlers de búsqueda de IA (indexación para respuestas de asistentes) ---
 # Permitidos: enriquecer respuestas de AI con datos del clima local
