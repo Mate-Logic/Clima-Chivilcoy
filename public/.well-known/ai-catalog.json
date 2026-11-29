@@ -2,11 +2,11 @@
   "specVersion": "1.0",
   "host": {
     "displayName": "Clima Chivilcoy",
-    "identifier": "did:web:climachivilcoy.netlify.app"
+    "identifier": "did:web:climachivilcoy.mate-logic.tech"
   },
   "entries": [
     {
-      "identifier": "urn:air:climachivilcoy.netlify.app:api:current",
+      "identifier": "urn:air:climachivilcoy.mate-logic.tech:api:current",
       "displayName": "Clima actual de Chivilcoy",
       "type": "application/json",
       "url": "https://climachivilcoy.mate-logic.tech/api/current",
