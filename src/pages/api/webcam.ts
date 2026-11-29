@@ -8,7 +8,7 @@ const TTL_MS = 15_000;
 const FORCE_MIN_INTERVAL_MS = 5_000;
 const BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 const FRESH_CDN_CACHE_CONTROL =
-  "public, durable, s-maxage=15, stale-while-revalidate=30";
+  "public, s-maxage=15, stale-while-revalidate=30";
 const DEGRADED_CDN_CACHE_CONTROL = "public, s-maxage=10";
 
 interface CachedWebcam {
@@ -46,9 +46,8 @@ function respond(
     headers: {
       "Content-Type": entry.contentType,
       "Cache-Control": BROWSER_CACHE_CONTROL,
-      "Netlify-Vary": "query=refresh",
       ...(cdnCacheControl
-        ? { "Netlify-CDN-Cache-Control": cdnCacheControl }
+        ? { "Vercel-CDN-Cache-Control": cdnCacheControl }
         : {}),
       "X-Webcam-Fetched-At": new Date(entry.fetchedAt).toISOString(),
     },

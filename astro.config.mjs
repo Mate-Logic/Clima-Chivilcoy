@@ -1,11 +1,11 @@
 import { defineConfig, envField } from "astro/config";
-import netlify from "@astrojs/netlify";
+import vercel from "@astrojs/vercel";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
-  site: "https://climachivilcoy.netlify.app",
-  adapter: netlify(),
-  integrations: [sitemap()],
+  site: "https://climachivilcoy.mate-logic.tech",
+  adapter: vercel(),
+  integrations: [sitemap({ customPages: ["https://climachivilcoy.mate-logic.tech/"] })],
   env: {
     schema: {
       WEBCAM_URL: envField.string({

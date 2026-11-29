@@ -1,5 +1,33 @@
 ---
+import { getWeather } from "../lib/weather";
+import { renderWeatherMarkdown } from "../lib/markdown";
+
+export const prerender = false;
+
 const REFRESH_SECONDS = 60;
+
+if (Astro.request.headers.get("accept")?.includes("text/markdown")) {
+  const weather = await getWeather();
+  if (weather) {
+    return new Response(renderWeatherMarkdown(weather.data), {
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Vercel-CDN-Cache-Control": weather.fresh
+          ? "public, s-maxage=60, stale-while-revalidate=120"
+          : "public, s-maxage=30",
+        Vary: "Accept",
+      },
+    });
+  }
+}
+
+Astro.response.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+Astro.response.headers.set(
+  "Vercel-CDN-Cache-Control",
+  "public, s-maxage=3600, stale-while-revalidate=86400",
+);
+Astro.response.headers.set("Vary", "Accept");
 ---
 
 <!doctype html>
