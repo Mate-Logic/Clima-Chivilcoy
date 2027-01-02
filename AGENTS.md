@@ -70,7 +70,7 @@ El ensamble combina **tres estaciones**, cada una parseada en su propio módulo 
 
 | Estación | Fuente | Tipo | Módulo |
 | --- | --- | --- | --- |
-| ClimaChivilcoy (Barrio Alsina) | [climachivilcoy.com.ar](https://climachivilcoy.com.ar/) | HTML (Weather34/Meteobridge) | `source.ts` |
+| ClimaChivilcoy (Barrio Alsina) | [climachivilcoy.com.ar](https://climachivilcoy.com.ar/) | HTML (tablero propio, `?ajax=1`) | `source.ts` |
 | INTA Chivilcoy | [chivilcoy.gov.ar/inta/api.php](https://chivilcoy.gov.ar/inta/api.php) | API JSON | `inta.ts` |
 | LW6EQG Chivilcoy | [lw6eqg.ar](https://lw6eqg.ar/) | HTML | `lw6eqg.ts` |
 
@@ -100,17 +100,16 @@ están documentados en [docs/estaciones-publicas.md](./docs/estaciones-publicas.
   Las estaciones sin antigüedad conocida pesan menos y no definen máxima, mínima, ráfaga
   ni lluvia si hay otra con antigüedad conocida.
 
-### Módulos en vivo de ClimaChivilcoy (fragmentos HTML, refresco ~30-60 s)
+### Tablero en vivo de ClimaChivilcoy
 
-`source.ts` parsea estos PHP de la plantilla Weather34 Aurora MKII:
+`source.ts` hace un solo request a `https://climachivilcoy.com.ar/?ajax=1`, que devuelve el
+tablero en HTML. Cada tarjeta se lee por su clase (`card-temp`, `card-humedad`, `card-lluvia`,
+`card-viento`, `card-presion`, `card-uv`) y el pronóstico del día desde `cc-pronostico-hoy`.
+La antigüedad sale de `data-ts-datos` y `data-ts-server` (`#ajaxEstadoMeta`).
 
-- `temperaturemod-Chart-2024.php`, `humiditymod-Chart-2024.php`, `dewpointmod-Chart-2024.php`
-- `barometermod-Chart-2024.php`, `weather34-wind-2024.php`, `rainmod-Chart-2024.php`,
-  `rainratemod-Chart-2024.php`
-- `weather34-sun-moon-2024.php`, `weather34-Chart-forecast-2024.php`, `data-updated.php`
-
-Nota: la portada de la fuente indica `LICENSE EXPIRED 2026-05-03`; la fuente podría
-discontinuarse. Las demás estaciones (INTA, LW6EQG) son las que dan resiliencia.
+El sitio no publica salida y puesta del sol ni de la luna, iluminación lunar, recorrido del
+viento ni tendencia del punto de rocío: esos campos quedan en `null`. El historial de 7 días
+está disponible en `historial_15m.csv` (hoy no se usa).
 
 ### Cámara y radar/satélite
 
@@ -123,8 +122,8 @@ discontinuarse. Las demás estaciones (INTA, LW6EQG) son las que dan resiliencia
 
 - **Solo unidades métricas usadas en Argentina**: °C, km/h, hPa, mm, mm/h, %.
 - **Nunca** °F, mph, inHg, pulgadas ni otras unidades extranjeras.
-- Forzar `?units=metric` en los requests a la fuente (Weather34) para garantizar el sistema
-  métrico. Las conversiones viven en `src/lib/units.ts`.
+- ClimaChivilcoy ya publica en unidades métricas. Las conversiones para las demás fuentes
+  viven en `src/lib/units.ts`.
 
 ## UI
 

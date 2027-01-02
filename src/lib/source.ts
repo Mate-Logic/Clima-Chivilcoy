@@ -1,23 +1,6 @@
 import { WEBCAM_URL } from "astro:env/server";
-import type { CurrentWeather } from "./types";
-import {
-  buildForecast,
-  getConditionMaterialIcon,
-  translateForecastSummary,
-} from "./translate";
-import {
-  detectTempUnit,
-  round,
-  toCelsius,
-  toHpa,
-  toKm,
-  toKmh,
-  toMm,
-  type PressureUnit,
-  type RainUnit,
-  type TempUnit,
-  type WindUnit,
-} from "./units";
+import type { CurrentWeather, Forecast } from "./types";
+import { getConditionMaterialIcon } from "./translate";
 
 const BASE_URL = "https://climachivilcoy.com.ar/";
 
@@ -30,21 +13,8 @@ export interface WebcamImage {
   fetchedAt: number;
 }
 
-const MODULES = {
-  temperature: "temperaturemod-Chart-2024.php",
-  humidity: "humiditymod-Chart-2024.php",
-  dewpoint: "dewpointmod-Chart-2024.php",
-  barometer: "barometermod-Chart-2024.php",
-  wind: "weather34-wind-2024.php",
-  rain: "rainmod-Chart-2024.php",
-  rainRate: "rainratemod-Chart-2024.php",
-  sunMoon: "weather34-sun-moon-2024.php",
-  forecast: "weather34-Chart-forecast-2024.php",
-  updated: "data-updated.php",
-} as const;
-
-const MAX_CONCURRENT_MODULES = 4;
-const MODULES_TIMEOUT_MS = 8000;
+const DASHBOARD_URL = `${BASE_URL}?ajax=1`;
+const TIMEOUT_MS = 8000;
 
 const ENTITIES: Array<[string, string]> = [
   ["&deg;", "\u00b0"],
@@ -72,272 +42,136 @@ function toNumber(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function pick(text: string, pattern: RegExp, group = 1): string | null {
-  const match = text.match(pattern);
-  return match?.[group]?.trim() ?? null;
+function pick(text: string, pattern: RegExp): string | null {
+  return text.match(pattern)?.[1]?.trim() ?? null;
 }
 
-function pickPair(
-  text: string,
-  pattern: RegExp,
-): [value: string | null, unit: string | null] {
-  const match = text.match(pattern);
-  return [match?.[1]?.trim() ?? null, match?.[2]?.trim() ?? null];
+function pickNumber(text: string, pattern: RegExp): number | null {
+  return toNumber(pick(text, pattern));
 }
 
-function toTemperature(value: string | null, unit: TempUnit): number | null {
-  const parsed = toNumber(value);
-  return parsed === null ? null : round(toCelsius(parsed, unit));
+function cardText(html: string, name: string): string {
+  const start = html.indexOf(`class="card-${name}"`);
+  if (start === -1) return "";
+  const end = html.indexOf('class="celda-tarjeta"', start);
+  return htmlToText(`<div ${html.slice(start, end === -1 ? undefined : end)}`);
 }
 
-function toSpeed(value: string | null, unit: WindUnit): number | null {
-  const parsed = toNumber(value);
-  return parsed === null ? null : round(toKmh(parsed, unit));
-}
-
-function toPressure(value: string | null, unit: PressureUnit): number | null {
-  const parsed = toNumber(value);
-  return parsed === null ? null : round(toHpa(parsed, unit));
-}
-
-function toRain(value: string | null, unit: RainUnit): number | null {
-  const parsed = toNumber(value);
-  return parsed === null ? null : round(toMm(parsed, unit));
-}
-
-async function fetchText(
-  path: string,
-  signal: AbortSignal,
-): Promise<string | null> {
+async function fetchDashboard(): Promise<string> {
   try {
-    const url = new URL(path, BASE_URL);
-    url.searchParams.set("units", "metric");
-    const response = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,text/csv,*/*" },
-      signal,
+    const response = await fetch(DASHBOARD_URL, {
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });
-    if (!response.ok) return null;
+    if (!response.ok) return "";
     return await response.text();
   } catch {
-    return null;
+    return "";
   }
 }
 
-async function fetchModules(paths: string[]): Promise<Array<string | null>> {
-  const signal = AbortSignal.timeout(MODULES_TIMEOUT_MS);
-  const results = new Array<string | null>(paths.length).fill(null);
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < paths.length) {
-      const index = next++;
-      results[index] = await fetchText(paths[index], signal);
-    }
-  };
-  await Promise.all(
-    Array.from({ length: MAX_CONCURRENT_MODULES }, () => worker()),
+function parseUpdatedSeconds(html: string): number | null {
+  const measured = pickNumber(html, /data-ts-datos="(\d+)"/);
+  const served = pickNumber(html, /data-ts-server="(\d+)"/);
+  if (!measured || !served) return null;
+  return Math.max(0, served - measured);
+}
+
+function normalizeTrend(value: number | null): string | null {
+  if (value === null) return null;
+  if (value === 0) return "estable";
+  return value > 0 ? `+${value}` : `${value}`;
+}
+
+function titleCase(value: string | null): string | null {
+  if (!value) return null;
+  const lower = value.toLocaleLowerCase("es-AR");
+  return lower.charAt(0).toLocaleUpperCase("es-AR") + lower.slice(1);
+}
+
+function parseForecast(html: string): Forecast {
+  const block =
+    html.match(/<span class="cc-pronostico-hoy"[\s\S]*?<\/span>/)?.[0] ?? "";
+  const text = htmlToText(block);
+  const condition = pick(
+    block,
+    /<strong>\s*([^<(]+?)\s*(?:\([^)]*\))?\s*<\/strong>/,
   );
-  return results;
-}
+  const max = pickNumber(text, /Máx (-?[\d.]+)/);
+  const min = pickNumber(text, /Mín (-?[\d.]+)/);
+  const rainProbability = pickNumber(text, /Prob\. lluvia (\d+)%/);
+  const iconPath = pick(block, /<img[^>]+src="([^"]+)"/);
+  const materialIcon = getConditionMaterialIcon(condition);
+  const details = [
+    max === null ? null : `Máx ${max} °C`,
+    min === null ? null : `Mín ${min} °C`,
+    rainProbability === null ? null : `Prob. de lluvia ${rainProbability}%`,
+  ].filter((detail): detail is string => detail !== null);
 
-function normalizeTrend(value: string | null): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  const lower = trimmed.toLowerCase();
-  if (lower.startsWith("ris")) return "subiendo";
-  if (lower.startsWith("fall")) return "bajando";
-  if (lower.startsWith("ste")) return "estable";
-  const delta = Number.parseFloat(trimmed.replace(/\s+/g, ""));
-  if (Number.isFinite(delta)) {
-    if (delta > 0) return `+${delta}`;
-    if (delta < 0) return `${delta}`;
-    return "estable";
-  }
-  return trimmed;
-}
-
-const MOON_PHASES: Array<[RegExp, string]> = [
-  [/new moon/i, "Luna nueva"],
-  [/waxing crescent/i, "Creciente"],
-  [/first quarter/i, "Cuarto creciente"],
-  [/waxing gibbous/i, "Gibosa creciente"],
-  [/full moon/i, "Luna llena"],
-  [/waning gibbous/i, "Gibosa menguante"],
-  [/(last|third) quarter/i, "Cuarto menguante"],
-  [/waning crescent/i, "Menguante"],
-];
-
-function translateMoonPhase(value: string | null): string | null {
-  if (!value) return null;
-  const match = MOON_PHASES.find(([pattern]) => pattern.test(value));
-  return match ? match[1] : value;
-}
-
-function toMinutes(value: string | null): number | null {
-  const match = value?.match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return null;
-  return Number.parseInt(match[1], 10) * 60 + Number.parseInt(match[2], 10);
-}
-
-function daylightFrom(
-  sunrise: string | null,
-  sunset: string | null,
-): string | null {
-  const start = toMinutes(sunrise);
-  const end = toMinutes(sunset);
-  if (start === null || end === null) return null;
-  let diff = end - start;
-  if (diff < 0) diff += 24 * 60;
-  const hours = Math.floor(diff / 60);
-  const minutes = diff % 60;
-  return `${hours}:${String(minutes).padStart(2, "0")}`;
-}
-
-function parseUpdatedSeconds(text: string | null): number | null {
-  if (!text) return null;
-  const match = text.match(/Updated\s*:\s*(\d+)\s+(Second|Minute|Hour)/i);
-  if (!match) return null;
-  const amount = Number.parseInt(match[1], 10);
-  const unit = match[2].toLowerCase();
-  if (unit.startsWith("second")) return amount;
-  if (unit.startsWith("minute")) return amount * 60;
-  return amount * 3600;
+  return {
+    temperature: max,
+    summary: condition,
+    icon: iconPath ? new URL(iconPath, BASE_URL).href : null,
+    iconName: materialIcon.icon,
+    iconTheme: materialIcon.theme,
+    period: condition ? "Hoy" : null,
+    periodOffsetDays: condition ? 0 : null,
+    condition,
+    details,
+    stationName: "ClimaChivilcoy",
+    stationLocation: "Barrio Alsina",
+  };
 }
 
 export async function getCurrentWeather(): Promise<CurrentWeather> {
-  const entries = Object.entries(MODULES);
-  const responses = await fetchModules(entries.map(([, path]) => path));
-  const raw = Object.fromEntries(
-    entries.map(([key], index) => [key, responses[index]]),
-  ) as Record<keyof typeof MODULES, string | null>;
+  const html = await fetchDashboard();
 
-  const asText = (key: keyof typeof MODULES): string =>
-    raw[key] ? htmlToText(raw[key] as string) : "";
+  const temperature = cardText(html, "temp");
+  const humidity = cardText(html, "humedad");
+  const rain = cardText(html, "lluvia");
+  const wind = cardText(html, "viento");
+  const pressure = cardText(html, "presion");
+  const sky = cardText(html, "uv");
 
-  const temperature = asText("temperature");
-  const humidity = asText("humidity");
-  const dewpoint = asText("dewpoint");
-  const barometer = asText("barometer");
-  const wind = asText("wind");
-  const rain = asText("rain");
-  const rainRate = asText("rainRate");
-  const sunMoon = asText("sunMoon");
-  const forecast = asText("forecast");
-
-  const tempUnit =
-    pick(temperature, /Temperature \u00b0([CF])/) === "F"
-      ? "F"
-      : detectTempUnit(raw.temperature ?? "");
-  const dewUnit =
-    pick(dewpoint, /Dewpoint \u00b0([CF])/) === "F"
-      ? "F"
-      : detectTempUnit(raw.dewpoint ?? "");
-  const forecastUnit = detectTempUnit(raw.forecast ?? "");
-  const pressureUnit =
-    (pick(barometer, /Pressure (hPa|inHg|mmHg)/) as PressureUnit | null) ??
-    "hPa";
-
-  const forecastHtml = raw.forecast ?? "";
-  const iconPath = pick(
-    forecastHtml,
-    /<img[^>]+src="(weather34icons2024\/[^"]+)"/i,
-  );
-
-  const sunrise = pick(sunMoon, /Next Sunrise: (\d\d:\d\d)/);
-  const sunset = pick(sunMoon, /Next Sunset: (\d\d:\d\d)/);
-
-  const windAvgPair = pickPair(wind, /([\d.]+) (km\/h|mph|kts|m\/s) Avg/);
-  const windMaxPair = pickPair(wind, /Max ([\d.]+) (km\/h|mph|kts|m\/s)/);
-  const windRunPair = pickPair(wind, /([\d.]+) (km|mi) Wind Run/);
-  const rainTodayPair = pickPair(rain, /Rainfall ([\d.]+) (mm|in) Today/);
-  const rainMonthPair = pickPair(rain, /([\d.]+) (mm|in) \d{4}/);
-  const rainRatePair = pickPair(rainRate, /Rain Rate ([\d.]+) (mm|in)/);
-
-  const current: CurrentWeather = {
-    source: "ClimaChivilcoy (Weather34 / Meteobridge)",
+  return {
+    source: "ClimaChivilcoy",
     fetchedAt: new Date().toISOString(),
-    sourceUpdatedSeconds: parseUpdatedSeconds(asText("updated")),
-    temperature: toTemperature(
-      pick(temperature, /Temperature \u00b0[CF]? ?(-?[\d.]+)/),
-      tempUnit,
+    sourceUpdatedSeconds: parseUpdatedSeconds(html),
+    temperature: pickNumber(temperature, /Temperatura (-?[\d.]+) ?°C/),
+    temperatureMax: pickNumber(temperature, /Máx (-?[\d.]+)°/),
+    temperatureMin: pickNumber(temperature, /Mín (-?[\d.]+)°/),
+    feelsLike: pickNumber(temperature, /Sensación Térmica (-?[\d.]+)/),
+    humidity: pickNumber(humidity, /Humedad (\d+) ?%/),
+    humidityMax: pickNumber(humidity, /Máx (\d+)%/),
+    humidityMin: pickNumber(humidity, /Mín (\d+)%/),
+    dewpoint: pickNumber(humidity, /Punto de Rocío (-?[\d.]+) ?°C/),
+    dewpointTrend: null,
+    pressure: pickNumber(pressure, /Presión ([\d.]+) ?hPa/),
+    pressureTrend: normalizeTrend(
+      pickNumber(pressure, /([+-]?[\d.]+) hPa\/h/),
     ),
-    temperatureMax: toTemperature(pick(temperature, /Max (-?[\d.]+)/), tempUnit),
-    temperatureMin: toTemperature(pick(temperature, /Min (-?[\d.]+)/), tempUnit),
-    feelsLike: toTemperature(
-      pick(temperature, /Feels Like (-?[\d.]+)/),
-      tempUnit,
+    windAvg: pickNumber(wind, /Viento ([\d.]+) ?km\/h/),
+    windMax: pickNumber(wind, /MÁX ([\d.]+)/),
+    windRun: null,
+    rainToday: pickNumber(rain, /Lluvia Hoy ([\d.]+) ?mm/),
+    rainMonth: pickNumber(rain, /\bMES ([\d.]+) ?mm/),
+    rainRate: pickNumber(rain, /INTENSIDAD \(10m\) ([\d.]+) ?mm\/h/),
+    sunrise: null,
+    sunset: null,
+    daylight: null,
+    moonPhase: titleCase(
+      pick(html, /<div class="cielo-sub-txt">([^<]+)<\/div>/),
     ),
-    humidity: toNumber(pick(humidity, /Humidity \(RH\) (\d+)/)),
-    humidityMax: toNumber(pick(humidity, /Max (\d+)%/)),
-    humidityMin: toNumber(pick(humidity, /Min (\d+)%/)),
-    dewpoint: toTemperature(
-      pick(dewpoint, /Dewpoint \u00b0[CF]? ?(-?[\d.]+)/),
-      dewUnit,
-    ),
-    dewpointTrend: normalizeTrend(
-      pick(dewpoint, /(Rising|Falling|Steady|Subiendo|Bajando)/i),
-    ),
-    pressure: toPressure(
-      pick(barometer, /Pressure (?:hPa|inHg|mmHg) ([\d.]+)/),
-      pressureUnit,
-    ),
-    pressureTrend: normalizeTrend(pick(barometer, /([+\-]\s?[\d.]+)$/)),
-    windAvg: toSpeed(windAvgPair[0], (windAvgPair[1] as WindUnit) ?? "km/h"),
-    windMax: toSpeed(windMaxPair[0], (windMaxPair[1] as WindUnit) ?? "km/h"),
-    windRun: (() => {
-      const parsed = toNumber(windRunPair[0]);
-      if (parsed === null) return null;
-      return round(toKm(parsed, windRunPair[1] === "mi" ? "mi" : "km"), 0);
-    })(),
-    rainToday: toRain(
-      rainTodayPair[0],
-      (rainTodayPair[1] as RainUnit) ?? "mm",
-    ),
-    rainMonth: toRain(
-      rainMonthPair[0],
-      (rainMonthPair[1] as RainUnit) ?? "mm",
-    ),
-    rainRate: toRain(rainRatePair[0], (rainRatePair[1] as RainUnit) ?? "mm"),
-    sunrise,
-    sunset,
-    daylight: daylightFrom(sunrise, sunset),
-    moonPhase: translateMoonPhase(
-      pick(sunMoon, /Moon Phase: ([A-Za-z ]+?) Moon Luminance/),
-    ),
-    moonLuminance: toNumber(pick(sunMoon, /Moon Luminance: ([\d.]+)%/)),
-    moonrise: pick(sunMoon, /Next Moon Rise: (\d\d:\d\d)/),
-    moonset: pick(sunMoon, /Next Moon Set: (\d\d:\d\d)/),
-    forecast: (() => {
-      const rawSummary = pick(forecast, /Forecast -?[\d.]+ ?\u00b0 (.*)$/);
-      const parts = buildForecast(rawSummary);
-      const isNight =
-        parts.period?.toLowerCase().includes("noche") ||
-        /nt_/i.test(iconPath ?? "");
-      const matIcon = getConditionMaterialIcon(parts.condition, isNight);
-      return {
-        temperature: toTemperature(
-          pick(forecast, /Forecast (-?[\d.]+)\u00b0/),
-          forecastUnit,
-        ),
-        summary: translateForecastSummary(rawSummary),
-        icon: iconPath ? BASE_URL + iconPath : null,
-        iconName: matIcon.icon,
-        iconTheme: matIcon.theme,
-        period: parts.period,
-        periodOffsetDays: parts.periodOffsetDays,
-        condition: parts.condition,
-        details: parts.details,
-        stationName: "ClimaChivilcoy",
-        stationLocation: "Barrio Alsina",
-      };
-    })(),
+    moonLuminance: null,
+    moonrise: null,
+    moonset: null,
+    forecast: parseForecast(html),
     sources: [],
     stationCount: 1,
     alerts: [],
     smnForecast: [],
   };
-
-  return current;
 }
 
 export async function getWebcam(): Promise<WebcamImage | null> {
