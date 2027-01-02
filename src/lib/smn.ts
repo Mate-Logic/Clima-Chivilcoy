@@ -91,6 +91,19 @@ function getDayLabel(dateStr: string, index: number): string {
   }
 }
 
+function parseFeatureServer(
+  label: string,
+  body: string,
+): { features?: Array<{ attributes?: Record<string, any> }> } {
+  const json = JSON.parse(body);
+  if (json.error) {
+    const message = `${json.error.message} ${json.error.details?.join(" ") ?? ""}`;
+    console.error(`[fuentes] ${label}: el servicio respondió error: ${message}`);
+    throw new Error(message);
+  }
+  return json;
+}
+
 async function fetchLayerFeatures(layerId: number): Promise<any[]> {
   const url = `${SMN_FEATURE_SERVER}/${layerId}/query?geometry=${CHIVILCOY_LON},${CHIVILCOY_LAT}&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&inSR=4326&outFields=*&f=json`;
 
@@ -103,7 +116,7 @@ async function fetchLayerFeatures(layerId: number): Promise<any[]> {
     },
     6000,
   );
-  const json = JSON.parse(body) as { features?: Array<{ attributes?: Record<string, any> }> };
+  const json = parseFeatureServer(`SMN capa ${layerId}`, body);
   if (!Array.isArray(json.features)) return [];
   return json.features.map((f) => f.attributes ?? {});
 }
@@ -208,7 +221,7 @@ export async function getSmnForecast(): Promise<SmnForecastItem[]> {
       },
       6000,
     );
-    const json = JSON.parse(body) as { features?: Array<{ attributes?: Record<string, any> }> };
+    const json = parseFeatureServer("SMN pronóstico", body);
     if (!Array.isArray(json.features) || json.features.length === 0) {
       console.warn(`[fuentes] SMN pronóstico: respuesta sin datos: ${body.slice(0, 200)}`);
       return cachedForecast ? cachedForecast.data : [];
