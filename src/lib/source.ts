@@ -170,6 +170,7 @@ export async function getCurrentWeather(): Promise<CurrentWeather> {
     sources: [],
     stationCount: 1,
     alerts: [],
+    smnAlertsUnavailable: false,
     smnForecast: [],
   };
 }
