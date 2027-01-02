@@ -1,4 +1,5 @@
 import { WEBCAM_URL } from "astro:env/server";
+import { fetchSource } from "./http";
 import type { CurrentWeather, Forecast } from "./types";
 import { getConditionMaterialIcon } from "./translate";
 
@@ -59,13 +60,12 @@ function cardText(html: string, name: string): string {
 
 async function fetchDashboard(): Promise<string> {
   try {
-    const response = await fetch(DASHBOARD_URL, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (!response.ok) return "";
-    return await response.text();
+    return await fetchSource(
+      "ClimaChivilcoy",
+      DASHBOARD_URL,
+      { "User-Agent": USER_AGENT, Accept: "text/html" },
+      TIMEOUT_MS,
+    );
   } catch {
     return "";
   }

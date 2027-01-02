@@ -1,3 +1,4 @@
+import { fetchSource } from "./http";
 import { round, toCelsius, toHpa, toKmh, toMm, type PressureUnit, type TempUnit, type WindUnit } from "./units";
 import type { StationSnapshot } from "./types";
 
@@ -57,20 +58,16 @@ export async function getIntaSnapshot(): Promise<StationSnapshot | null> {
     const today = getArgentinaToday();
     const historyUrl = `${INTA_API_URL}?historico=1&idEquipo=1731&idSensor=11&fechaDesde=${today}&fechaHasta=${today}`;
 
-    const [response, historyResponse] = await Promise.all([
-      fetch(INTA_API_URL, {
-        headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-        signal: AbortSignal.timeout(8000),
-        cache: "no-store",
-      }),
+    const headers = { "User-Agent": USER_AGENT, Accept: "application/json" };
+    const [body, historyResponse] = await Promise.all([
+      fetchSource("INTA", INTA_API_URL, headers, 8000),
       fetch(historyUrl, {
-        headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+        headers,
         signal: AbortSignal.timeout(8000),
         cache: "no-store",
       }).catch(() => null),
     ]);
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
+    const payload = JSON.parse(body) as {
       sensores?: {
         fechaUltimaActualizacionDatos?: string;
         datosSensores?: IntaSensor[];

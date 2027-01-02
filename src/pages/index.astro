@@ -15,7 +15,7 @@ if (Astro.request.headers.get("accept")?.includes("text/markdown")) {
         "Cache-Control": "public, max-age=0, must-revalidate",
         "Vercel-CDN-Cache-Control": weather.fresh
           ? "public, s-maxage=60, stale-while-revalidate=120"
-          : "public, s-maxage=30",
+          : "public, s-maxage=15",
         Vary: "Accept",
       },
     });

@@ -1,3 +1,4 @@
+import { fetchSource } from "./http";
 import { round, toCelsius, toHpa, toKmh, toMm } from "./units";
 import type { StationSnapshot } from "./types";
 
@@ -55,17 +56,15 @@ function parseWindDirection(html: string): number | null {
 
 export async function getLw6eqgSnapshot(): Promise<StationSnapshot | null> {
   try {
-    const response = await fetch(LW6EQG_URL, {
-      headers: {
+    const html = await fetchSource(
+      "LW6EQG",
+      LW6EQG_URL,
+      {
         "User-Agent": USER_AGENT,
         Accept: "text/html,application/xhtml+xml",
       },
-      signal: AbortSignal.timeout(8000),
-      cache: "no-store",
-    });
-
-    if (!response.ok) return null;
-    const html = await response.text();
+      8000,
+    );
 
     const tempMatch =
       html.match(/Temperatura\s*([0-9.,-]+)\s*°C/i) ||
