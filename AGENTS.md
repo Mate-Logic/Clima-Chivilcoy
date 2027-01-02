@@ -82,7 +82,9 @@ están documentados en [docs/estaciones-publicas.md](./docs/estaciones-publicas.
 
 - **NUNCA** hacer `fetch` a las fuentes desde el navegador (CORS). Todo scraping/parseo
   ocurre **del lado servidor** en `src/lib/`; el cliente solo consume `/api/current`.
-- Cachear la respuesta del endpoint **~60 s** (las fuentes refrescan cada ~30-60 s).
+- Cachear la respuesta del endpoint **~60 s** (las fuentes refrescan cada ~30-60 s). Si falta
+  alguna estación, solo **15 s**.
+- Pedir las fuentes con `fetchSource` (`src/lib/http.ts`): reintenta una vez y registra el error.
 - Tratar el scraping HTML como **frágil**: aislarlo en `src/lib/` y no romper el parseo
   de una estación por culpa de otra (cada snapshot se obtiene con `.catch(() => null)`).
 - No sobrecargar las fuentes: nada de polling agresivo ni paralelismo excesivo; usar

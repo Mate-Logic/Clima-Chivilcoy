@@ -7,7 +7,7 @@ export const prerender = false;
 const BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 const FRESH_CDN_CACHE_CONTROL =
   "public, s-maxage=60, stale-while-revalidate=120";
-const DEGRADED_CDN_CACHE_CONTROL = "public, s-maxage=30";
+const DEGRADED_CDN_CACHE_CONTROL = "public, s-maxage=15";
 
 function json(data: CurrentWeather, cdnCacheControl: string): Response {
   return new Response(JSON.stringify(data), {

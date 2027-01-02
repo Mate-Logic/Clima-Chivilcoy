@@ -1,3 +1,4 @@
+import { fetchSource } from "./http";
 import type { SmnAlert, SmnAlertLevel, SmnForecastItem } from "./types";
 
 const SMN_FEATURE_SERVER =
@@ -93,17 +94,16 @@ function getDayLabel(dateStr: string, index: number): string {
 async function fetchLayerFeatures(layerId: number): Promise<any[]> {
   const url = `${SMN_FEATURE_SERVER}/${layerId}/query?geometry=${CHIVILCOY_LON},${CHIVILCOY_LAT}&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&inSR=4326&outFields=*&f=json`;
 
-  const response = await fetch(url, {
-    headers: {
+  const body = await fetchSource(
+    `SMN capa ${layerId}`,
+    url,
+    {
       Accept: "application/json",
       "User-Agent": "ClimaChivilcoy/0.1 (+https://github.com/Bernard2806/Clima-Chivilcoy)",
     },
-    signal: AbortSignal.timeout(6000),
-    cache: "no-store",
-  });
-
-  if (!response.ok) return [];
-  const json = (await response.json()) as { features?: Array<{ attributes?: Record<string, any> }> };
+    6000,
+  );
+  const json = JSON.parse(body) as { features?: Array<{ attributes?: Record<string, any> }> };
   if (!Array.isArray(json.features)) return [];
   return json.features.map((f) => f.attributes ?? {});
 }
@@ -199,18 +199,18 @@ export async function getSmnForecast(): Promise<SmnForecastItem[]> {
 
   try {
     const url = `${SMN_FEATURE_SERVER}/2/query?where=localidad=%279+de+Julio%27&outFields=*&orderByFields=fecha_pronostico+ASC&f=json`;
-    const response = await fetch(url, {
-      headers: {
+    const body = await fetchSource(
+      "SMN pronóstico",
+      url,
+      {
         Accept: "application/json",
         "User-Agent": "ClimaChivilcoy/0.1 (+https://github.com/Bernard2806/Clima-Chivilcoy)",
       },
-      signal: AbortSignal.timeout(6000),
-      cache: "no-store",
-    });
-
-    if (!response.ok) return cachedForecast ? cachedForecast.data : [];
-    const json = (await response.json()) as { features?: Array<{ attributes?: Record<string, any> }> };
+      6000,
+    );
+    const json = JSON.parse(body) as { features?: Array<{ attributes?: Record<string, any> }> };
     if (!Array.isArray(json.features) || json.features.length === 0) {
+      console.warn(`[fuentes] SMN pronóstico: respuesta sin datos: ${body.slice(0, 200)}`);
       return cachedForecast ? cachedForecast.data : [];
     }
 

@@ -6,6 +6,8 @@ import { combineStations } from "./ensemble";
 import type { CurrentWeather } from "./types";
 
 const TTL_MS = 60_000;
+const INCOMPLETE_TTL_MS = 15_000;
+const STATION_COUNT = 3;
 const STALE_LIMIT_MS = 15 * 60_000;
 
 export interface WeatherResult {
@@ -13,8 +15,12 @@ export interface WeatherResult {
   fresh: boolean;
 }
 
-let cache: { data: CurrentWeather; storedAt: number; expires: number } | null =
-  null;
+let cache: {
+  data: CurrentWeather;
+  fresh: boolean;
+  storedAt: number;
+  expires: number;
+} | null = null;
 let pending: Promise<CurrentWeather | null> | null = null;
 
 async function fetchWeather(): Promise<CurrentWeather> {
@@ -31,6 +37,17 @@ async function fetchWeather(): Promise<CurrentWeather> {
     alerts: alerts ?? [],
     smnForecast: smnForecast ?? [],
   };
+}
+
+function isComplete(data: CurrentWeather): boolean {
+  const reporting = data.sources.filter(
+    (station) => station.temperature !== null,
+  );
+  if (reporting.length === STATION_COUNT) return true;
+  console.warn(
+    `[fuentes] lectura incompleta, con datos: ${reporting.map((station) => station.key).join(", ") || "ninguna"}`,
+  );
+  return false;
 }
 
 function refreshWeather(): Promise<CurrentWeather | null> {
@@ -58,14 +75,16 @@ export async function getWeather(): Promise<WeatherResult | null> {
   const now = Date.now();
 
   if (cache && cache.expires > now) {
-    return { data: cache.data, fresh: true };
+    return { data: cache.data, fresh: cache.fresh };
   }
 
   const data = await refreshWeather();
 
   if (data && data.stationCount > 0) {
-    cache = { data, storedAt: now, expires: now + TTL_MS };
-    return { data, fresh: true };
+    const fresh = isComplete(data);
+    const ttl = fresh ? TTL_MS : INCOMPLETE_TTL_MS;
+    cache = { data, fresh, storedAt: now, expires: now + ttl };
+    return { data, fresh };
   }
 
   if (cache && now - cache.storedAt < STALE_LIMIT_MS) {
