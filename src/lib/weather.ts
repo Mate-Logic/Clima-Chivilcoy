@@ -28,13 +28,14 @@ async function fetchWeather(): Promise<CurrentWeather> {
     getCurrentWeather(),
     getIntaSnapshot().catch(() => null),
     getLw6eqgSnapshot().catch(() => null),
-    getSmnAlerts().catch(() => []),
+    getSmnAlerts().catch(() => ({ alerts: [], unavailable: true })),
     getSmnForecast().catch(() => []),
   ]);
   const combined = combineStations(current, [inta, lw6eqg]);
   return {
     ...combined,
-    alerts: alerts ?? [],
+    alerts: alerts.alerts,
+    smnAlertsUnavailable: alerts.unavailable,
     smnForecast: smnForecast ?? [],
   };
 }

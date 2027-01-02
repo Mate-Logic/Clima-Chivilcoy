@@ -96,5 +96,6 @@ export interface CurrentWeather {
   sources: StationSnapshot[];
   stationCount: number;
   alerts: SmnAlert[];
+  smnAlertsUnavailable: boolean;
   smnForecast: SmnForecastItem[];
 }

@@ -29,7 +29,14 @@ export function renderWeatherMarkdown(weather: CurrentWeather): string {
     "",
     "## Alertas del SMN",
     "",
-    ...(alerts.length > 0 ? alerts : ["Sin alertas vigentes."]),
+    ...(weather.smnAlertsUnavailable
+      ? [
+          "No se pudieron consultar las alertas del SMN. Consultalas en https://www.smn.gob.ar/alertas",
+        ]
+      : []),
+    ...(alerts.length > 0 || weather.smnAlertsUnavailable
+      ? alerts
+      : ["Sin alertas vigentes."]),
     "",
     "## Pronóstico extendido del SMN",
     "",

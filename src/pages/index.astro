@@ -774,6 +774,30 @@ Astro.response.headers.set("Vary", "Accept");
         color: var(--md-sys-color-outline);
         flex-shrink: 0;
       }
+      .smn-unavailable {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #fdd663;
+      }
+
+      .smn-unavailable[hidden] {
+        display: none;
+      }
+
+      .smn-unavailable md-icon {
+        flex-shrink: 0;
+        color: #fdd663;
+      }
+
+      .smn-unavailable p {
+        margin: 0;
+      }
+
+      .smn-unavailable a {
+        color: #a8c7fa;
+      }
+
       .smn-alerts-card {
         margin-bottom: 14px;
         border-left: 5px solid var(--smn-border-color, #fbc02d);
@@ -1862,6 +1886,13 @@ Astro.response.headers.set("Vary", "Accept");
       </div>
 
       <!-- Alertas SMN -->
+      <section class="card smn-unavailable" data-smn-unavailable role="status" hidden>
+        <md-icon>warning</md-icon>
+        <p>
+          No se pudieron consultar las alertas del SMN.
+          <a href="https://www.smn.gob.ar/alertas" target="_blank" rel="noopener noreferrer">Consultalas en el sitio oficial</a>.
+        </p>
+      </section>
       <section class="card smn-alerts-card" data-smn-card hidden>
         <div class="smn-alert-head">
           <div class="smn-alert-title-row">
@@ -2774,6 +2805,8 @@ Astro.response.headers.set("Vary", "Accept");
         }
         renderStations(data);
         renderAlerts(data.alerts);
+        const smnUnavailable = document.querySelector<HTMLElement>("[data-smn-unavailable]");
+        if (smnUnavailable) smnUnavailable.hidden = !data.smnAlertsUnavailable;
         renderSmnForecast(data.smnForecast);
 
         setField("updated", updatedLabel(data.sourceUpdatedSeconds));

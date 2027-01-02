@@ -8,7 +8,14 @@ const CHIVILCOY_LON = -60.0058;
 const CHIVILCOY_LAT = -34.8906;
 
 const CACHE_TTL_MS = 300_000;
-let cachedAlerts: { data: SmnAlert[]; expires: number } | null = null;
+const FAILED_CACHE_TTL_MS = 60_000;
+
+export interface SmnAlertsResult {
+  alerts: SmnAlert[];
+  unavailable: boolean;
+}
+
+let cachedAlerts: { data: SmnAlertsResult; expires: number } | null = null;
 
 const FORECAST_CACHE_TTL_MS = 1800_000;
 let cachedForecast: { data: SmnForecastItem[]; expires: number } | null = null;
@@ -121,17 +128,24 @@ async function fetchLayerFeatures(layerId: number): Promise<any[]> {
   return json.features.map((f) => f.attributes ?? {});
 }
 
-export async function getSmnAlerts(): Promise<SmnAlert[]> {
+export async function getSmnAlerts(): Promise<SmnAlertsResult> {
   const now = Date.now();
   if (cachedAlerts && cachedAlerts.expires > now) {
     return cachedAlerts.data;
   }
 
+  let unavailable = false;
+  const layer = (layerId: number) =>
+    fetchLayerFeatures(layerId).catch(() => {
+      unavailable = true;
+      return [];
+    });
+
   try {
     const [satFeatures, acpFeatures, tempFeatures] = await Promise.all([
-      fetchLayerFeatures(3).catch(() => []),
-      fetchLayerFeatures(4).catch(() => []),
-      fetchLayerFeatures(5).catch(() => []),
+      layer(3),
+      layer(4),
+      layer(5),
     ]);
 
     const alerts: SmnAlert[] = [];
@@ -197,10 +211,12 @@ export async function getSmnAlerts(): Promise<SmnAlert[]> {
       });
     }
 
-    cachedAlerts = { data: alerts, expires: now + CACHE_TTL_MS };
-    return alerts;
+    const result = { alerts, unavailable };
+    const ttl = unavailable ? FAILED_CACHE_TTL_MS : CACHE_TTL_MS;
+    cachedAlerts = { data: result, expires: now + ttl };
+    return result;
   } catch {
-    return cachedAlerts ? cachedAlerts.data : [];
+    return { alerts: cachedAlerts?.data.alerts ?? [], unavailable: true };
   }
 }
 
