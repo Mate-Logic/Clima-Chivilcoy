@@ -36,6 +36,8 @@ Dashboards de Weather Underground:
   `Aurora Meteobridge (WH-1080/3080)`). El sitio se publica con **Meteobridge sobre
   TP-Link** (firmware 6.4) y la plantilla **Weather34 Aurora MKII**; la página
   `weather34-template-legend.php` ("Hardware Info") indica `Meteobridge Interface TP-Link`.
+- **Sitio de ClimaChivilcoy**: desde 2027-01 ya no usa la plantilla Weather34; publica un
+  tablero propio (ver `source.ts`). Lo anterior describe el sitio previo.
 - **LW6EQG**: **Meteobridge** (según el campo `softwareType` de Weather Underground).
 - **AFA Chivilcoy (`ICHIVI27`)**: hardware **AcuRite 5-in-1 Weather Station with Wi-Fi**, software `EasyWeatherPro_V5.2.2`.
 - **Chivilcoy Zona Sur (`ICHIVI4`)**: software `EasyWeatherV1.6.4`.

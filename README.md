@@ -37,7 +37,7 @@ Combina tres fuentes, cada una con su cobertura:
 
 | Estación | Fuente |
 | --- | --- |
-| ClimaChivilcoy | [climachivilcoy.com.ar](https://climachivilcoy.com.ar/) (Meteobridge · Weather34) |
+| ClimaChivilcoy | [climachivilcoy.com.ar](https://climachivilcoy.com.ar/) (tablero propio) |
 | INTA Chivilcoy | [chivilcoy.gov.ar/inta](https://chivilcoy.gov.ar/inta/) (API JSON) |
 | LW6EQG Chivilcoy | [lw6eqg.ar](https://lw6eqg.ar/) |
 
@@ -69,8 +69,7 @@ bun run preview  # previsualizar el build
 
 Proyecto **no oficial** que sólo consume datos publicados. El mérito es de quienes generan y
 mantienen la información: las estaciones **ClimaChivilcoy**, **INTA Chivilcoy** y **LW6EQG**, el
-**SMN** (alertas y pronóstico), **Weather34 Aurora MKII**
-de Brian Underdown y **Meteobridge**. La interfaz usa **Material 3** (`@material/web`).
+**SMN** (alertas y pronóstico) y **Meteobridge** (cámara). La interfaz usa **Material 3** (`@material/web`).
 Las marcas, plantillas y datos pertenecen a sus respectivos autores.
 
 ## 📄 Licencia
