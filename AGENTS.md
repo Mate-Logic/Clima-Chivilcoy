@@ -4,9 +4,9 @@ Reglas y contexto para agentes que trabajen en este repositorio.
 
 ## Regla importantísima
 
-> **Usar solo `pnpm`.** Nunca `npm`, `yarn` ni `bun`. Todo comando, script, instalación
-> o lockfile se hace con `pnpm`. Si una guía o herramienta sugiere otro gestor, traducilo
-> a su equivalente de `pnpm` (`pnpm install`, `pnpm add <paquete>`, `pnpm dlx`, etc.).
+> **Usar solo `bun`.** Nunca `npm`, `pnpm` ni `yarn`. Todo comando, script, instalación
+> o lockfile se hace con Bun. Si una guía o herramienta sugiere otro gestor, traducilo
+> a su equivalente de Bun (`bun install`, `bun add <paquete>`, `bunx`, etc.).
 
 ## Documentación: Context7 obligatorio
 
@@ -45,7 +45,9 @@ modelo de predicción propio (p. ej. WeatherNex3).
 - **Astro** (v7) con islas. **No se usa React** hoy: la UI se resuelve con Astro + JS
   vanilla dentro de `index.astro`. Solo sumar React si un componente lo justifica de verdad.
 - **TypeScript** en todo el código (`src/`).
-- Gestor de paquetes: **pnpm exclusivamente**. Nunca `npm` ni `yarn`.
+- Gestor de paquetes y runtime: **Bun exclusivamente**. Los scripts corren con `bun --bun`,
+  y por eso el adaptador genera funciones de Vercel con runtime `bun1.x` (Beta en Vercel).
+- **Node 26 LTS** queda solo para lo que todavía lo requiere (`engines.node`, Vercel CLI).
 - Despliegue en **Vercel Hobby** (`@astrojs/vercel` v11) **vía GitHub Actions**
   (`.github/workflows/deploy.yml`): `vercel pull` → `vercel build` → `vercel deploy --prebuilt`.
   Push a `main` = producción; PRs del repo = preview. La integración Git de Vercel está
@@ -54,7 +56,7 @@ modelo de predicción propio (p. ej. WeatherNex3).
   (`WEBCAM_URL`) se cargan en el proyecto de Vercel.
 - **Producción:** https://climachivilcoy.mate-logic.tech/ (DNS en Cloudflare, CNAME a Vercel sin proxy).
   El `site` de Astro está fijado a esa URL en `astro.config.mjs`.
-- `vercel.json` define install/build con pnpm y los headers; Node 22 vía `engines.node`.
+- `vercel.json` define install/build con Bun, `bunVersion` y los headers.
 - El acceso a datos va por **endpoints server-side** (API routes de Astro / Vercel Functions):
   `/api/current` (JSON del clima) y `/api/webcam` (imagen de la cámara). La caché del CDN se
   controla con `Vercel-CDN-Cache-Control`.
@@ -157,24 +159,24 @@ Formato: `tipo(scope): descripción`
 ## Comandos
 
 ```bash
-pnpm install   # instalar dependencias
-pnpm dev       # servidor local
-pnpm build     # build de producción
-pnpm preview   # previsualizar el build
-pnpm icons     # regenera los íconos PWA (public/icons, favicon, apple-touch-icon)
+bun install      # instalar dependencias
+bun run dev      # servidor local
+bun run build    # build de producción
+bun run preview  # previsualizar el build
+bun run icons    # regenera los íconos PWA (public/icons, favicon, apple-touch-icon)
 ```
 
-No hay `pnpm lint` ni `pnpm typecheck` definidos. Para validar tipos usar
-`pnpm astro check` si está disponible; si no, no asumir y preguntar al usuario.
+No hay scripts `lint` ni `typecheck` definidos. Para validar tipos usar
+`bun run astro check` si está disponible; si no, no asumir y preguntar al usuario.
 
 ## Entorno
 
-- Trabajo sobre **Linux (Debian)**; el repo vive en
-  `/mnt/GamesHDD/Desarrollo/Private-Repos/Clima-Chivilcoy`.
-- `node` (v26.13.0) y `pnpm` (v12.18.0) se gestionan con **Volta** y están en el PATH
-  (`~/.volta/bin`). `pnpm` es el único gestor permitido.
-- CI y Vercel compilan con Node 22 (`engines.node` y el workflow), distinto del Node local.
-  Para reproducir ese build: `volta run --node 22 --pnpm 12.18.0 pnpm build`.
+- Trabajo sobre **Linux**.
+- Versiones: Bun 1.5.0 (`packageManager` y el workflow) y Node 26 LTS (`engines.node`).
+- Vercel ejecuta las funciones con su propia versión de Bun 1.x, que puede ser anterior a la local.
+- `bunfig.toml` exige 1 día de antigüedad a las versiones nuevas (`minimumReleaseAge`).
+- `package.json` tiene `overrides` que fuerzan versiones sin vulnerabilidades en dependencias
+  transitivas; revisarlos al actualizar Astro o el adaptador.
 - `scripts/` incluye utilidades de desarrollo (`generate-icons.mjs`, `test-lw6eqg.mjs`);
   no forman parte del build de producción.
 
