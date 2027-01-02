@@ -13,7 +13,7 @@ físicas reales y actualización automática.
 ![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 ![Astro](https://img.shields.io/badge/Astro-BC52EE?logo=astro&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-000000?logo=bun&logoColor=white)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)
 
 </div>
@@ -57,13 +57,13 @@ el registro de las estaciones retiradas (AFA Chivilcoy y Chivilcoy Zona Sur, ví
 ## 👨‍💻 Desarrollo
 
 ```bash
-pnpm install   # instalar dependencias
-pnpm dev       # servidor local
-pnpm build     # build de producción
-pnpm preview   # previsualizar el build
+bun install      # instalar dependencias
+bun run dev      # servidor local
+bun run build    # build de producción
+bun run preview  # previsualizar el build
 ```
 
-> Este repositorio usa **pnpm exclusivamente**. No `npm`, ni `yarn`, ni `bun`.
+> Este repositorio usa **Bun exclusivamente**. No `npm`, ni `pnpm`, ni `yarn`.
 
 ## 🤝 Créditos
 
