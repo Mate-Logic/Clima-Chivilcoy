@@ -47,7 +47,8 @@ modelo de predicción propio (p. ej. WeatherNex3).
 - **TypeScript** en todo el código (`src/`).
 - Gestor de paquetes y runtime: **Bun exclusivamente**. Los scripts corren con `bun --bun`,
   y por eso el adaptador genera funciones de Vercel con runtime `bun1.x` (Beta en Vercel).
-- **Node 26 LTS** queda solo para lo que todavía lo requiere (`engines.node`, Vercel CLI).
+- **Node 26 LTS** queda solo para lo que todavía lo requiere (Vercel CLI, fijado en el workflow).
+  No declarar `engines.node`: en Vercel tiene prioridad sobre `bunVersion`.
 - Despliegue en **Vercel Hobby** (`@astrojs/vercel` v11) **vía GitHub Actions**
   (`.github/workflows/deploy.yml`): `vercel pull` → `vercel build` → `vercel deploy --prebuilt`.
   Push a `main` = producción; PRs del repo = preview. La integración Git de Vercel está
@@ -172,7 +173,7 @@ No hay scripts `lint` ni `typecheck` definidos. Para validar tipos usar
 ## Entorno
 
 - Trabajo sobre **Linux**.
-- Versiones: Bun 1.5.0 (`packageManager` y el workflow) y Node 26 LTS (`engines.node`).
+- Versiones: Bun 1.5.0 (`packageManager` y el workflow) y Node 26 LTS (solo en el workflow).
 - Vercel ejecuta las funciones con su propia versión de Bun 1.x, que puede ser anterior a la local.
 - `bunfig.toml` exige 1 día de antigüedad a las versiones nuevas (`minimumReleaseAge`).
 - `package.json` tiene `overrides` que fuerzan versiones sin vulnerabilidades en dependencias
